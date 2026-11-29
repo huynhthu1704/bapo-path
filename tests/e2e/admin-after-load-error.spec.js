@@ -37,3 +37,11 @@ test('#93 the site tries again and syncs once the server answers', async ({ page
   expect((await page.evaluate(() => JSON.parse(localStorage.getItem('bapo-path-v1')))).xp).toBe(500);
   noErrors();
 });
+
+test('#95 the Owner keeps the Admin menu when only the staff-role read fails', async ({ page }) => {
+  const noErrors = failOnPageErrors(page);
+  await signInAsOwner(page, { failStaff: 99 });
+  await expect(page.getByText('Progress, job search and search history are synced')).toBeVisible();
+  await expect(adminLink(page)).toBeVisible(); // at once: it does not wait for the staff-role retries to run out
+  noErrors();
+});
