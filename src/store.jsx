@@ -147,9 +147,10 @@ export function StoreProvider({ children }) {
     setSync('loading');
     touchDirectory(u).catch(() => {}); // lets the Owner find this person on the Staff page
     // #93: the role and the progress are loaded and applied separately, so a failed progress read does not take
-    // the Admin menu away; each read is tried again a few times before the site gives up.
-    retry(() => Promise.all([isAdmin(u.uid), getStaffRole(u.uid)]), stale)
-      .then(([adm, role]) => { if (!stale()) { setAdmin(adm); setStaffRole(role); } }, (e) => console.warn(e));
+    // the Admin menu away; each read is tried again a few times before the site gives up. #95: the Owner check and the
+    // staff role are retried and applied each on its own, so one that keeps failing does not hide the other.
+    retry(() => isAdmin(u.uid), stale).then((adm) => { if (!stale()) setAdmin(adm); }, (e) => console.warn(e));
+    retry(() => getStaffRole(u.uid), stale).then((role) => { if (!stale()) setStaffRole(role); }, (e) => console.warn(e));
     try {
       const cloud = await track(retry(() => loadProgress(u.uid), stale));
       if (stale()) return; // signed out (or another account signed in) while this was loading
