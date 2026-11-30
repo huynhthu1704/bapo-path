@@ -9,13 +9,18 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../../..');
 const FAKE = resolve(here, 'firebase.js');
 const USERS = [resolve(root, 'src/store.jsx'), resolve(root, 'src/pages/Profile.jsx')];
+// #95: the store also gets a promptApi whose staff-role read the test can make fail
+const FAKE_API = resolve(here, 'promptApi.js');
+const STORE = resolve(root, 'src/store.jsx');
 
 const fakeFirebase = () => ({
   name: 'fake-firebase',
   enforce: 'pre',
   resolveId(source, importer) {
-    if (!importer || !/(^|\/)firebase\.js$/.test(source)) return null;
+    if (!importer) return null;
     const from = importer.split('?')[0];
+    if (/(^|\/)promptApi\.js$/.test(source)) return from === STORE ? FAKE_API : null;
+    if (!/(^|\/)firebase\.js$/.test(source)) return null;
     return USERS.includes(from) ? FAKE : null;
   },
 });
